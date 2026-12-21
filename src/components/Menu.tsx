@@ -1,11 +1,9 @@
 /** @jsxImportSource @emotion/react */
 "use client";
-import { UserComponent } from "@craftjs/core";
 import { ConfigProvider, Menu as MenuAntd, type MenuProps } from "antd";
 import { CSSProperties, forwardRef, memo } from "react";
 import { ItemType } from "antd/es/menu/interface";
 import { removeUndefinedValues } from "../utils/removeUndefinedValues.js";
-import { Selector } from "../editor/Selector.js";
 import {
   FlatStyleProps,
   FlatIcon,
@@ -62,9 +60,6 @@ const menuKeys = [
   "horizontalItemSelectedColor",
   "horizontalItemHoverColor",
 ];
-export const MenuSelector: UserComponent<MenuPropsExtended> = (props) => (
-  <Selector as={Menu} props={props} />
-);
 export const Menu = memo(
   forwardRef<HTMLUListElement, MenuPropsExtended>((props, ref) => (
     <ConfigProvider
@@ -82,6 +77,34 @@ export const Menu = memo(
     >
       <MenuAntd
         {...nativeProps(props, menuKeys)}
+        selectedKeys={
+          props.selectedKeys ??
+          (props.selectedKey !== undefined
+            ? props.selectedKey
+              ? [props.selectedKey]
+              : []
+            : undefined)
+        }
+        onSelect={(info) => {
+          props.onSelect?.(info);
+          props.onPropsChange?.(
+            props.multiple || props.selectedKeys !== undefined
+              ? { selectedKeys: info.selectedKeys }
+              : { selectedKey: info.key },
+          );
+        }}
+        onDeselect={(info) => {
+          props.onDeselect?.(info);
+          props.onPropsChange?.(
+            props.multiple || props.selectedKeys !== undefined
+              ? { selectedKeys: info.selectedKeys }
+              : { selectedKey: "" },
+          );
+        }}
+        onOpenChange={(openKeys) => {
+          props.onOpenChange?.(openKeys);
+          props.onPropsChange?.({ openKeys });
+        }}
         ref={(menuRef) => {
           const list = menuRef?.menu?.list;
           if (list && ref) {

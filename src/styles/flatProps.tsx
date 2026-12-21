@@ -5,9 +5,10 @@ import { CSSProperties } from "react";
 import omit from "lodash/omit.js";
 import { getIconsMap } from "../icons/getIconsMap.js";
 import { removeUndefinedValues } from "../utils/removeUndefinedValues.js";
+import type { ComponentInteractionProps } from "../interaction.js";
 
 /** Scalar visual props shared by canvas components; each model selects its useful controls. */
-export interface FlatStyleProps {
+export interface FlatStyleProps extends ComponentInteractionProps {
   textColor?: string;
   backgroundColor?: string;
   fontSize?: number;
@@ -73,6 +74,9 @@ const styleKeys = [
 ] as const;
 
 const internalKeys = [
+  "onPropsChange",
+  "isElement",
+  "elementId",
   ...styleKeys,
   "textColor",
   "width",

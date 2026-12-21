@@ -1,6 +1,6 @@
 # @togniz/editor-components
 
-React canvas components and Craft.js selectors extracted from Togniz_FE. The
+Reusable React UI components extracted from Togniz_FE. The
 package has its own build, declarations, tests, and ESM/CommonJS entry points.
 It does not import application routes, API hooks, Zustand stores, or Next.js.
 
@@ -13,7 +13,7 @@ npm install git+https://github.com/longbui2k3/Togniz_Editor_Components.git
 The package name remains `@togniz/editor-components`, so application imports stay
 unchanged. Togniz_FE pins the Git URL to a commit to keep installations reproducible.
 The `prepare` script builds the ESM and CommonJS output when npm installs from Git.
-React, React DOM, Craft.js, Ant Design, and Emotion are peer dependencies shared
+React, React DOM, Ant Design, and Emotion are peer dependencies shared
 with the consuming application.
 
 ## Library development
@@ -30,21 +30,29 @@ npm run typecheck
 ```
 
 `npm ci` builds the library through `prepare`. `npm test` builds both module
-formats before running component rendering and Craft canvas integration tests.
+formats before running standalone component rendering and host integration tests.
 Use `npm run dev` to watch ESM output during library development, or `npm pack`
 to create an installable tarball.
 
-After pushing a library change, update the frontend from its directory:
+Togniz_FE currently consumes this workspace checkout through a local file dependency.
+After changing this package, build and refresh the frontend's installed snapshot:
 
 ```sh
-npm install --legacy-peer-deps --save-exact 'git+https://github.com/longbui2k3/Togniz_Editor_Components.git#<commit>'
+# In Togniz_Packages/editor-components
+npm run build
+# In Togniz_FE
+npm install ../Togniz_Packages/editor-components --install-links --legacy-peer-deps
 npm run test:components
 npm run build
 ```
 
-Commit the frontend's `package.json` and `package-lock.json` together after the
-update. The frontend installs the remote library and does not require a local
-library checkout or workspace symlink.
+If npm retains an older copy at the same package version, remove only
+`Togniz_FE/node_modules/@togniz/editor-components` and rerun the install.
+
+The frontend's `install-links=true` setting installs a package copy rather than a
+symlink. React and other peers resolve from the frontend, avoiding duplicate hook
+runtimes. A matching published Git commit can replace the local dependency for a
+standalone frontend checkout; keep package.json and lockfiles synchronized.
 
 ## Rendering components
 
@@ -61,46 +69,137 @@ The package includes Button, Input, Container, Select, Checkbox, Collapse, Layou
 Header, Content, Footer, CustomIcon, Divider, Splitter, Panel, Text, Title, Link,
 Paragraph, Card, Carousel, Form, FormItem, Image, Row, Col, Menu, and Rate. Their
 existing scalar props and legacy saved prop formats are preserved. Splitter
-creates linked Craft nodes and must render inside a Craft editor.
+renders ordinary panels outside an editor. Its panel implementation uses the
+shared renderer with internal `isElement: true` and stable `elementId` props.
+Hosts can interpret these flags without adding Craft to the UI package.
 
-## Canvas integration
+## Two-way interaction
+
+Every component accepts optional `onPropsChange(patch)` notifications. A patch
+replaces named public props; an `undefined` entry removes a prop. Native library
+events retain their signatures and still call the caller's handlers. The UI
+package never imports Craft.
+
+| Component | Interactive props |
+| --- | --- |
+| Input | `value` (300 ms trailing debounce) |
+| Checkbox | `checked` |
+| Select, Rate | `value` |
+| Collapse | `activeKey` |
+| Menu | `selectedKey` (single), `selectedKeys` (array/multiple), `openKeys` |
+| Form | `values` (current data; `initialValuesJson` remains initial data) |
+| Splitter | `panels` with updated `size` values |
+
+The host sends updated props back to the component. Controlled values reflect
+inspector edits, undo/redo, and remote changes. Menu's `selectedKey` is controlled,
+so later editor changes update its selection. Form's optional `values` is applied
+to its Ant Design form instance without emitting another change notification.
+
+In Togniz_FE, one `createInteractionAdapter` handles every registered component.
+It supplies the callback in Interact/app mode, excludes screenshot rendering, and
+writes data patches through Craft's `setProp`. These are document updates and use
+the existing serialization and save/sync pipeline. Callbacks are runtime props and
+are never stored. Internal element flags cannot be changed through this callback.
+Inspector updates flow back through the same node props; newer external changes
+cancel pending edits of the same prop.
+
+To support a new UI component, normalize its library event inside its UI wrapper:
 
 ```tsx
+function Counter({ count = 0, onPropsChange }: {
+  count?: number;
+  onPropsChange?: (patch: Record<string, unknown>) => void;
+}) {
+  return <button onClick={() => onPropsChange?.({ count: count + 1 })}>{count}</button>;
+}
+```
+
+Register it normally in the frontend registry; no event mapping or special adapter
+is needed in FE. The host owns the controlled value. UI implementations needing
+buffered local state can use `useInteractiveProp` from
+`@togniz/editor-components/interaction`; ordinary native controls can retain their
+library's controlled/uncontrolled behavior. `nativeProps` strips `onPropsChange`
+before forwarding props to DOM elements.
+
+## Input value handling
+
+`Input` owns its local editing state and follows external `value` updates. Its
+standard `onChange` event fires immediately. The optional `onValueChange(value)`
+callback fires 300 ms after typing stops; pending callbacks are canceled on unmount
+or when a different external value replaces the typed text. `defaultValue` is
+supported for standalone inputs. Without either notification callback, standard controlled
+`value`/`onChange` behavior is retained. The callback never becomes a DOM attribute.
+
+The frontend adapter supplies `onPropsChange`, which uses the same buffering.
+The existing `onValueChange` API remains supported for standalone consumers. UI
+state and timing are independent of Craft. Switching out of Interact mode cancels
+a pending host notification.
+
+## Canvas integration in Togniz_FE
+
+Craft integration is owned by the frontend:
+
+- `src/components/editor-components/common/createSelectors.tsx` implements the
+  common wrapper formula and preserves names such as `ButtonSelector`.
+- `src/components/editor-components/createEditorComponents.tsx` maps component
+  keys to UI implementations. It contains no component-specific canvas adapters.
+- `src/components/editor-components/resolver.ts` creates one shared selector and
+  resolver registry for the editor, app view, toolbox, and screenshot roots.
+- `common/createInteractionAdapter.tsx` connects every component's prop patches
+  to Craft node updates. Local editing state, prop synchronization, and debounce
+  belong to the UI package.
+- The frontend's `common/Selector.tsx` retains resizing, prop evaluation, selection,
+  shortcuts, and drag/drop behavior.
+
+```tsx
+// Inside Togniz_FE
 import { Editor, Element, Frame } from "@craftjs/core";
-import { ButtonSelector, ContainerSelector } from "@togniz/editor-components";
-import { resolver, selectors } from "@togniz/editor-components/resolver";
+import { resolver, selectors } from "@/components/editor-components/resolver";
 
 <Editor resolver={resolver}>
   <Frame>
-    <Element is={ContainerSelector} canvas>
-      <ButtonSelector content="Drag me" />
+    <Element is={selectors.container} canvas>
+      <selectors.button content="Drag me" />
     </Element>
   </Frame>
 </Editor>;
 ```
 
-`resolver` retains the existing component and selector export names for loading
-saved Craft canvases. `selectors` maps component keys such as `button`, `formItem`,
-and `panel` to their Craft selector components. The default selector connects the
-component DOM element to Craft's selection and drag connectors.
-
-Togniz_FE supplies its existing selector through a provider:
+Nested components use the same declarative rendering mechanism:
 
 ```tsx
-import { EditorComponentsProvider } from "@togniz/editor-components/editor";
-import type { EditorSelectorProps } from "@togniz/editor-components/editor";
+import { RenderComponent } from "@togniz/editor-components/renderer";
 
-<EditorComponentsProvider selector={AppSelector}>
-  <Editor resolver={resolver}>{/* canvas */}</Editor>
-</EditorComponentsProvider>;
+<RenderComponent
+  as={Panel}
+  props={{
+    ...panelProps,
+    isElement: true,
+    elementId: "panel-1",
+  }}
+/>;
 ```
 
-`AppSelector` receives `{ as: Component, props }` and forwards a DOM ref to
-`Component`. The frontend adapter retains grid placement, resizing, prop expression
-evaluation, shortcuts, context menus, and screenshot behavior. Providers belong
-around every React root that renders selectors, including screenshot roots.
-Inspector form controls remain in the frontend because they depend on its shared
-UI, component models, and editor actions.
+The common frontend factory supplies a renderer that maps the raw component to
+its registered selector. `isElement: true` creates a linked `<Element canvas>`;
+false or absent renders ordinary UI. The UI package's fallback also renders
+ordinary UI when no host renderer exists. `isElement` and `elementId` are consumed
+before rendering and are never forwarded to native DOM attributes.
+
+These are component-defined structural props. Inspector model fields, property
+forms, and the editable JSON view hide them. Form and JSON writes reject new flag
+values and preserve existing internal values. Splitter defines its panel flags
+and stable IDs in its implementation; user-supplied panel values cannot override
+them. This preserves saved `panel-1`/`panel-2` linked nodes without special cases
+in the frontend registry.
+
+The package no longer exports per-component `*Selector` wrappers or the `/editor`
+and `/resolver` entry points. No selector provider is needed. Existing saved Craft
+component names remain supported by the frontend resolver.
+
+To add a component, export its React implementation and add it to the frontend
+registry. The common factory generates the selector; a matching component-library
+record supplies its editable model, layout, and defaults.
 
 `@togniz/editor-components/styles` also exports the flat style prop type and helpers.
 `@togniz/editor-components/icons` exports the shared icon map for inspector controls.

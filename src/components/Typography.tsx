@@ -1,8 +1,6 @@
 /** @jsxImportSource @emotion/react */
 "use client";
-import { UserComponent } from "@craftjs/core";
 import { forwardRef, memo } from "react";
-import { Selector } from "../editor/Selector.js";
 import {
   FlatStyleProps,
   componentCss,
@@ -19,9 +17,6 @@ export interface TextPropsExtended
     FlatStyleProps {
   text?: string;
 }
-export const TextSelector: UserComponent<TextPropsExtended> = (props) => (
-  <Selector as={Text} props={props} />
-);
 export const Text = memo(
   forwardRef<HTMLSpanElement, TextPropsExtended>((props, ref) => (
     <TypographyAntd.Text
@@ -39,9 +34,6 @@ export interface TitlePropsExtended
     FlatStyleProps {
   text?: string;
 }
-export const TitleSelector: UserComponent<TitlePropsExtended> = (props) => (
-  <Selector as={Title} props={props} />
-);
 export const Title = memo(
   forwardRef<HTMLElement, TitlePropsExtended>((props, ref) => (
     <TypographyAntd.Title
@@ -59,9 +51,6 @@ export interface LinkPropsExtended
     FlatStyleProps {
   text?: string;
 }
-export const LinkSelector: UserComponent<LinkPropsExtended> = (props) => (
-  <Selector as={Link} props={props} />
-);
 export const Link = memo(
   forwardRef<HTMLElement, LinkPropsExtended>((props, ref) => (
     <TypographyAntd.Link
@@ -79,9 +68,6 @@ export interface ParagraphPropsExtended
     FlatStyleProps {
   text?: string;
 }
-export const ParagraphSelector: UserComponent<ParagraphPropsExtended> = (
-  props,
-) => <Selector as={Paragraph} props={props} />;
 export const Paragraph = memo(
   forwardRef<HTMLDivElement, ParagraphPropsExtended>((props, ref) => (
     <TypographyAntd.Paragraph

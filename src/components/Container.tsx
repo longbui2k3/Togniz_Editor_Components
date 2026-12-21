@@ -1,8 +1,6 @@
 /** @jsxImportSource @emotion/react */
 "use client";
-import { UserComponent } from "@craftjs/core";
 import { forwardRef, memo } from "react";
-import { Selector } from "../editor/Selector.js";
 import {
   FlatStyleProps,
   componentCss,
@@ -15,9 +13,6 @@ export interface ContainerProps
     FlatStyleProps {
   heightMode?: "auto" | "fixed";
 }
-export const ContainerSelector: UserComponent<ContainerProps> = (props) => (
-  <Selector as={Container} props={props} />
-);
 export const Container = memo(
   forwardRef<HTMLDivElement, ContainerProps>((props, ref) => (
     <div

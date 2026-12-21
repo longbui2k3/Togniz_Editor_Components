@@ -1,8 +1,6 @@
 /** @jsxImportSource @emotion/react */
 "use client";
-import { UserComponent } from "@craftjs/core";
 import { forwardRef, memo } from "react";
-import { Selector } from "../editor/Selector.js";
 import {
   FlatStyleProps,
   componentCss,
@@ -15,13 +13,14 @@ export interface CheckboxPropsExtended
     FlatStyleProps {
   label?: string;
 }
-export const CheckboxSelector: UserComponent<CheckboxPropsExtended> = (
-  props,
-) => <Selector as={Checkbox} props={props} />;
 export const Checkbox = memo(
   forwardRef<HTMLElement, CheckboxPropsExtended>((props, ref) => (
     <CheckboxAntd
-      {...nativeProps(props, ["label"])}
+      {...nativeProps(props, ["label", "onChange"])}
+      onChange={(event) => {
+        props.onChange?.(event);
+        props.onPropsChange?.({ checked: event.target.checked });
+      }}
       ref={(checkboxRef) => {
         const element = checkboxRef?.nativeElement?.parentElement;
         if (element && ref) {

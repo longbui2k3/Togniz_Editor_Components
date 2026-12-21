@@ -1,6 +1,5 @@
 /** @jsxImportSource @emotion/react */
 "use client";
-import { UserComponent } from "@craftjs/core";
 import {
   Form as FormAntd,
   type FormProps,
@@ -14,9 +13,11 @@ import {
   ReactNode,
   forwardRef,
   memo,
+  useEffect,
+  useRef,
 } from "react";
+import isEqual from "lodash/isEqual.js";
 import { removeUndefinedValues } from "../utils/removeUndefinedValues.js";
-import { Selector } from "../editor/Selector.js";
 import {
   FlatStyleProps,
   componentCss,
@@ -45,6 +46,8 @@ export interface FormPropsExtended
     FlatLabelGrid {
   children?: ReactNode;
   initialValuesJson?: string;
+  /** Current form values; initialValuesJson remains the initial/default data. */
+  values?: Record<string, unknown>;
 }
 export interface FormItemPropsExtended
   extends Omit<
@@ -96,14 +99,9 @@ function labelGrid(props: FlatLabelGrid) {
         : legacy.wrapperCol,
   };
 }
-export const FormSelector: UserComponent<FormPropsExtended> = (props) => (
-  <Selector as={Form} props={props} />
-);
-export const FormItemSelector: UserComponent<FormItemPropsExtended> = (
-  props,
-) => <Selector as={FormItem} props={props} />;
 export const Form = memo(
   forwardRef<HTMLElement, FormPropsExtended>((props, ref) => {
+    const [form] = FormAntd.useForm(props.form);
     const legacy = legacyProps<Pick<FormProps, "initialValues">>(props);
     const parsed = parseJsonValue(
       props.initialValuesJson,
@@ -113,6 +111,20 @@ export const Form = memo(
       parsed && typeof parsed === "object" && !Array.isArray(parsed)
         ? parsed
         : undefined;
+    const values = props.values ?? initialValues;
+    const previousValues = useRef(values);
+    useEffect(() => {
+      // Let Ant Design initialize field-level defaults; only apply external changes.
+      if (isEqual(previousValues.current, values)) return;
+      previousValues.current = values;
+      const next = values ?? {};
+      const current = form.getFieldsValue(true);
+      if (isEqual(current, next)) return;
+      const cleared = Object.fromEntries(
+        Object.keys(current).map((key) => [key, undefined]),
+      );
+      form.setFieldsValue({ ...cleared, ...next });
+    }, [form, values]);
     return (
       <FormAntd
         {...nativeProps(props, [
@@ -120,9 +132,16 @@ export const Form = memo(
           "initialValuesJson",
           "initialValues",
           "configProvider",
+          "values",
+          "onValuesChange",
         ])}
+        form={form}
+        onValuesChange={(changedValues, values) => {
+          props.onValuesChange?.(changedValues, values);
+          props.onPropsChange?.({ values });
+        }}
         {...labelGrid(props)}
-        initialValues={initialValues}
+        initialValues={props.values ?? initialValues}
         ref={(formRef) => {
           const element = formRef?.nativeElement;
           if (element && ref) {

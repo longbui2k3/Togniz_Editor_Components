@@ -1,11 +1,9 @@
 /** @jsxImportSource @emotion/react */
 "use client";
-import { UserComponent } from "@craftjs/core";
 import { Button as ButtonAntd, type ButtonProps } from "antd";
 import { CSSObject } from "@emotion/react";
 import { forwardRef, memo } from "react";
 import { removeUndefinedValues } from "../utils/removeUndefinedValues.js";
-import { Selector } from "../editor/Selector.js";
 import {
   FlatStyleProps,
   FlatIcon,
@@ -33,10 +31,6 @@ export interface ButtonPropsExtended
   align?: "left" | "center" | "right";
   wrapText?: boolean;
 }
-
-export const ButtonSelector: UserComponent<ButtonPropsExtended> = (props) => (
-  <Selector as={Button} props={props} />
-);
 
 export const Button = memo(
   forwardRef<HTMLButtonElement, ButtonPropsExtended>((props, ref) => (

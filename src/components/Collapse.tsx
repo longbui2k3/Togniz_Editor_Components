@@ -1,10 +1,8 @@
 /** @jsxImportSource @emotion/react */
 "use client";
-import { UserComponent } from "@craftjs/core";
 import { Collapse as CollapseAntd, CollapseProps } from "antd";
 import { forwardRef, memo } from "react";
 import { removeUndefinedValues } from "../utils/removeUndefinedValues.js";
-import { Selector } from "../editor/Selector.js";
 import {
   FlatStyleProps,
   componentCss,
@@ -27,9 +25,6 @@ export interface CollapsePropsExtended
     FlatStyleProps {
   items?: CollapseItem[];
 }
-export const CollapseSelector: UserComponent<CollapsePropsExtended> = (
-  props,
-) => <Selector as={Collapse} props={props} />;
 export const Collapse = memo(
   forwardRef<HTMLDivElement, CollapsePropsExtended>((props, ref) => {
     const items: CollapseProps["items"] = props.items?.map((item) => {
@@ -44,7 +39,11 @@ export const Collapse = memo(
     });
     return (
       <CollapseAntd
-        {...nativeProps(props, ["items"])}
+        {...nativeProps(props, ["items", "onChange"])}
+        onChange={(activeKey) => {
+          props.onChange?.(activeKey);
+          props.onPropsChange?.({ activeKey });
+        }}
         ref={ref}
         items={items}
         css={componentCss(props)}

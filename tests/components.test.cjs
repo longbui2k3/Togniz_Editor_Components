@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const Module = require("node:module");
 const assert = require("node:assert/strict");
-// Render real React/Ant Design components; isolate Craft canvas connectors and linked nodes.
+// Render the real React/Ant Design components without editor adapters.
 const root = path.resolve(__dirname, "..");
 const requireFromProject = Module.createRequire(
   path.join(root, "package.json"),
@@ -22,14 +22,6 @@ function load(file) {
   mod.paths = Module._nodeModulePaths(root);
   cache.set(filename, mod);
   mod.require = (id) => {
-    if (id === "../editor/Selector.js")
-      return { Selector: ({ as, props }) => React.createElement(as, props) };
-    if (id === "@craftjs/core")
-      return {
-        ...requireFromProject(id),
-        Element: ({ is, canvas, id, ...props }) =>
-          React.createElement(is, { ...props, "data-panel-id": id }),
-      };
     if (id.startsWith(".")) {
       const candidate = path.resolve(path.dirname(filename), id);
       if (fs.existsSync(candidate)) return load(candidate);
@@ -342,9 +334,11 @@ const splitter = all.Splitter.type.render(
 const panel = splitter.props.children.props.children[0];
 assert.equal(panel.props.defaultSize, "40%");
 assert.equal(panel.props.resizable, false);
-assert.equal(panel.props.children.props.id, "panel-1");
-assert.equal(panel.props.children.props.backgroundColor, "red");
-assert.equal(panel.props.children.props.defaultSize, undefined);
+assert.equal(panel.props.children.props.as, all.Panel);
+assert.equal(panel.props.children.props.props.isElement, true);
+assert.equal(panel.props.children.props.props.elementId, "panel-1");
+assert.equal(panel.props.children.props.props.backgroundColor, "red");
+assert.equal(panel.props.children.props.props.defaultSize, undefined);
 const carousel = all.Carousel.type.render(
   { infinite: true, children: [h("div", { key: 1 }, "Slide")] },
   null,

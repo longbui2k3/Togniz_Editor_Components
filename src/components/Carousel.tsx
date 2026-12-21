@@ -1,6 +1,5 @@
 /** @jsxImportSource @emotion/react */
 "use client";
-import { UserComponent } from "@craftjs/core";
 import { Carousel as CarouselAntd, CarouselProps } from "antd";
 import { forwardRef, ReactNode, memo } from "react";
 import {
@@ -8,17 +7,10 @@ import {
   componentCss,
   nativeProps,
 } from "../styles/flatProps.js";
-import { Selector } from "../editor/Selector.js";
 
 export interface CarouselPropsExtended
   extends Omit<CarouselProps, "style" | keyof FlatStyleProps>,
     FlatStyleProps {}
-
-export const CarouselSelector: UserComponent<CarouselPropsExtended> = (
-  props: CarouselPropsExtended,
-) => {
-  return <Selector as={Carousel} props={props} />;
-};
 
 export const Carousel = memo(
   forwardRef<HTMLDivElement, CarouselPropsExtended>(

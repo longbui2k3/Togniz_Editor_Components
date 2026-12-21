@@ -1,5 +1,10 @@
 "use client";
 
+export type {
+  ComponentPropsPatch,
+  ComponentInteractionProps,
+} from "./interaction.js";
+
 export * from "./components/Button.js";
 export * from "./components/Input.js";
 export * from "./components/Container.js";

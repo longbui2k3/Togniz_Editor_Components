@@ -1,8 +1,6 @@
 /** @jsxImportSource @emotion/react */
 "use client";
-import { UserComponent } from "@craftjs/core";
 import { forwardRef, memo } from "react";
-import { Selector } from "../editor/Selector.js";
 import {
   FlatStyleProps,
   componentCss,
@@ -17,9 +15,6 @@ export interface DividerPropsExtended
 const DividerWithRef = DividerAntd as ComponentType<
   DividerProps & RefAttributes<HTMLDivElement>
 >;
-export const DividerSelector: UserComponent<DividerPropsExtended> = (props) => (
-  <Selector as={Divider} props={props} />
-);
 export const Divider = memo(
   forwardRef<HTMLDivElement, DividerPropsExtended>((props, ref) => (
     <DividerWithRef

@@ -1,8 +1,8 @@
 /** @jsxImportSource @emotion/react */
 "use client";
-import { UserComponent, useNode } from "@craftjs/core";
 import { Input as InputAntd, type InputProps } from "antd";
-import { forwardRef, useState, useEffect, useMemo, memo } from "react";
+import { forwardRef, memo } from "react";
+import { useInteractiveProp } from "../interaction.js";
 import {
   FlatStyleProps,
   FlatIcon,
@@ -10,8 +10,6 @@ import {
   nativeProps,
   legacyProps,
 } from "../styles/flatProps.js";
-import debounce from "lodash/debounce.js";
-import { Selector } from "../editor/Selector.js";
 
 export interface InputPropsExtended
   extends Omit<
@@ -19,6 +17,8 @@ export interface InputPropsExtended
       "prefix" | "suffix" | "style" | keyof FlatStyleProps
     >,
     FlatStyleProps {
+  /** Trailing value notification, 300 ms after typing stops. onChange stays immediate. */
+  onValueChange?: (value: string) => void;
   prefixIcon?: string;
   prefixIconSize?: number;
   prefixIconColor?: string;
@@ -27,55 +27,28 @@ export interface InputPropsExtended
   suffixIconColor?: string;
 }
 
-export const InputSelector: UserComponent<InputPropsExtended> = (
-  props: InputPropsExtended,
-) => {
-  const {
-    actions: { setProp },
-  } = useNode(() => ({}));
-
-  const [localValue, setLocalValue] = useState(props.value ?? "");
-
-  useEffect(() => {
-    setLocalValue(props.value ?? "");
-  }, [props.value]);
-
-  const debouncedSetProp = useMemo(() => {
-    return debounce((val: string) => {
-      setProp((prop: any) => {
-        prop.value = val;
-      });
-    }, 300);
-  }, [setProp]);
-
-  useEffect(() => {
-    return () => {
-      debouncedSetProp.cancel();
-    };
-  }, [debouncedSetProp]);
-
-  return (
-    <Selector
-      as={Input}
-      props={{
-        ...props,
-        value: localValue,
-        onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
-          const val = e.target.value;
-          setLocalValue(val);
-          debouncedSetProp(val);
-        },
-      }}
-    />
-  );
-};
-
 export const Input = memo(
   forwardRef<HTMLElement, InputPropsExtended>((props, ref) => {
+    const [value, changeValue] = useInteractiveProp<InputProps["value"]>(
+      props.value,
+      props.defaultValue ?? "",
+      props.onPropsChange || props.onValueChange
+        ? (next) => {
+            props.onValueChange?.(String(next ?? ""));
+            props.onPropsChange?.({ value: next });
+          }
+        : undefined,
+      300,
+    );
+
     const legacy = legacyProps<{ prefix?: unknown; suffix?: unknown }>(props);
     return (
       <InputAntd
         {...nativeProps(props, [
+          "value",
+          "defaultValue",
+          "onChange",
+          "onValueChange",
           "prefix",
           "suffix",
           "prefixIcon",
@@ -85,6 +58,12 @@ export const Input = memo(
           "suffixIconSize",
           "suffixIconColor",
         ])}
+        value={value}
+        onChange={(event) => {
+          const value = event.target.value;
+          changeValue(value);
+          props.onChange?.(event);
+        }}
         ref={(inputRef) => {
           const element = inputRef?.nativeElement;
           if (element && ref) {

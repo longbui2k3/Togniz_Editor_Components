@@ -1,7 +1,7 @@
 {
   "name": "@togniz/editor-components",
   "version": "0.1.0",
-  "description": "Reusable React components and Craft.js selectors for Togniz canvases.",
+  "description": "Reusable React UI components for Togniz canvases.",
   "type": "module",
   "main": "./dist-cjs/index.js",
   "module": "./dist/index.js",
@@ -16,26 +16,6 @@
       "require": {
         "types": "./dist-cjs/index.d.ts",
         "default": "./dist-cjs/index.js"
-      }
-    },
-    "./editor": {
-      "import": {
-        "types": "./dist/editor/index.d.ts",
-        "default": "./dist/editor/index.js"
-      },
-      "require": {
-        "types": "./dist-cjs/editor/index.d.ts",
-        "default": "./dist-cjs/editor/index.js"
-      }
-    },
-    "./resolver": {
-      "import": {
-        "types": "./dist/resolver.d.ts",
-        "default": "./dist/resolver.js"
-      },
-      "require": {
-        "types": "./dist-cjs/resolver.d.ts",
-        "default": "./dist-cjs/resolver.js"
       }
     },
     "./styles": {
@@ -57,6 +37,26 @@
         "types": "./dist-cjs/icons/getIconsMap.d.ts",
         "default": "./dist-cjs/icons/getIconsMap.js"
       }
+    },
+    "./interaction": {
+      "import": {
+        "types": "./dist/interaction.d.ts",
+        "default": "./dist/interaction.js"
+      },
+      "require": {
+        "types": "./dist-cjs/interaction.d.ts",
+        "default": "./dist-cjs/interaction.js"
+      }
+    },
+    "./renderer": {
+      "import": {
+        "types": "./dist/renderer.d.ts",
+        "default": "./dist/renderer.js"
+      },
+      "require": {
+        "types": "./dist-cjs/renderer.d.ts",
+        "default": "./dist-cjs/renderer.js"
+      }
     }
   },
   "files": [
@@ -69,7 +69,7 @@
     "README.md"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json && tsc -p tsconfig.cjs.json && node scripts/finish-build.cjs",
+    "build": "node scripts/clean-build.cjs && tsc -p tsconfig.json && tsc -p tsconfig.cjs.json && node scripts/finish-build.cjs",
     "dev": "tsc -p tsconfig.json --watch",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node --test tests/*.test.cjs",
@@ -78,7 +78,6 @@
   },
   "peerDependencies": {
     "@ant-design/icons": "^5.6.1",
-    "@craftjs/core": "^0.2.12",
     "@emotion/react": "^11.14.0",
     "antd": "^5.27.1",
     "react": "^19.0.0",
@@ -93,7 +92,6 @@
     "@types/react-dom": "19.1.9",
     "typescript": "5.9.2",
     "@ant-design/icons": "5.6.1",
-    "@craftjs/core": "0.2.12",
     "@emotion/react": "11.14.0",
     "antd": "5.29.1",
     "react": "19.1.1",

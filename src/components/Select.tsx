@@ -1,10 +1,8 @@
 /** @jsxImportSource @emotion/react */
 "use client";
-import { UserComponent } from "@craftjs/core";
 import { ConfigProvider, Select as SelectAntd, type SelectProps } from "antd";
 import { CSSProperties, forwardRef, memo } from "react";
 import { removeUndefinedValues } from "../utils/removeUndefinedValues.js";
-import { Selector } from "../editor/Selector.js";
 import {
   FlatStyleProps,
   componentCss,
@@ -32,9 +30,6 @@ export interface SelectPropsExtended
   popupBorderRadius?: number;
   popupPadding?: number;
 }
-export const SelectSelector: UserComponent<SelectPropsExtended> = (props) => (
-  <Selector as={Select} props={props} />
-);
 export const Select = memo(
   forwardRef<HTMLElement, SelectPropsExtended>((props, ref) => {
     const legacy = legacyProps<{
@@ -54,6 +49,7 @@ export const Select = memo(
       >
         <SelectAntd
           {...nativeProps(props, [
+            "onChange",
             "rootStyle",
             "popupStyle",
             "selectorBg",
@@ -63,6 +59,10 @@ export const Select = memo(
             "popupBorderRadius",
             "popupPadding",
           ])}
+          onChange={(value, option) => {
+            props.onChange?.(value, option);
+            props.onPropsChange?.({ value });
+          }}
           ref={(selectRef) => {
             const element = selectRef?.nativeElement;
             if (element && ref) {

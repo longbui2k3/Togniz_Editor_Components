@@ -1,8 +1,6 @@
 /** @jsxImportSource @emotion/react */
 "use client";
-import { UserComponent } from "@craftjs/core";
 import { forwardRef, memo } from "react";
-import { Selector } from "../editor/Selector.js";
 import {
   FlatStyleProps,
   componentCss,
@@ -20,12 +18,6 @@ export interface RowPropsExtended
 export interface ColPropsExtended
   extends Omit<ColProps, "style" | keyof FlatStyleProps>,
     FlatStyleProps {}
-export const RowSelector: UserComponent<RowPropsExtended> = (props) => (
-  <Selector as={Row} props={props} />
-);
-export const ColSelector: UserComponent<ColPropsExtended> = (props) => (
-  <Selector as={Col} props={props} />
-);
 export const Row = memo(
   forwardRef<HTMLDivElement, RowPropsExtended>((props, ref) => {
     const legacy = legacyProps<Pick<RowProps, "gutter">>(props);

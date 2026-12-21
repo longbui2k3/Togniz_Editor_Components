@@ -1,10 +1,8 @@
 /** @jsxImportSource @emotion/react */
 "use client";
-import { UserComponent } from "@craftjs/core";
 import { Card as CardAntd, CardProps, ConfigProvider, Typography } from "antd";
 import { CSSProperties, forwardRef, memo } from "react";
 import { removeUndefinedValues } from "../utils/removeUndefinedValues.js";
-import { Selector } from "../editor/Selector.js";
 import {
   FlatStyleProps,
   componentCss,
@@ -68,9 +66,6 @@ const cardKeys = [
   "metaDescriptionFontSize",
   "bodyPadding",
 ];
-export const CardSelector: UserComponent<CardPropsExtended> = (props) => (
-  <Selector as={Card} props={props} />
-);
 export const Card = memo(
   forwardRef<HTMLDivElement, CardPropsExtended>((props, ref) => {
     const legacy = legacyProps<LegacyCardProps>(props);

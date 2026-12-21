@@ -1,10 +1,8 @@
 /** @jsxImportSource @emotion/react */
 "use client";
 import { IconBaseProps } from "@ant-design/icons/lib/components/Icon";
-import { UserComponent } from "@craftjs/core";
 import { forwardRef, memo } from "react";
 import { getIconsMap } from "../icons/getIconsMap.js";
-import { Selector } from "../editor/Selector.js";
 import {
   FlatStyleProps,
   componentCss,
@@ -19,9 +17,6 @@ export interface IconSelectorProps
   twoTonePrimaryColor?: string;
   twoToneSecondaryColor?: string;
 }
-export const IconSelector: UserComponent<IconSelectorProps> = (props) => (
-  <Selector as={CustomIcon} props={props} />
-);
 export const CustomIcon = memo(
   forwardRef<HTMLSpanElement, IconSelectorProps>((props, ref) => {
     const icons = getIconsMap();

@@ -1,8 +1,6 @@
 /** @jsxImportSource @emotion/react */
 "use client";
-import { UserComponent } from "@craftjs/core";
 import { forwardRef, memo } from "react";
-import { Selector } from "../editor/Selector.js";
 import {
   FlatStyleProps,
   componentCss,
@@ -17,9 +15,6 @@ export interface ImagePropsExtended
 const ImageWithRef = ImageAntd as ComponentType<
   ImageProps & RefAttributes<HTMLDivElement>
 >;
-export const ImageSelector: UserComponent<ImagePropsExtended> = (props) => (
-  <Selector as={Image} props={props} />
-);
 export const Image = memo(
   forwardRef<HTMLDivElement, ImagePropsExtended>((props, ref) => (
     <ImageWithRef

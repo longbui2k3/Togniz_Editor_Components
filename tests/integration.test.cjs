@@ -3,175 +3,202 @@ const { createRequire } = require("node:module");
 const { test } = require("node:test");
 const React = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
-const { Editor, Frame, useEditor } = require("@craftjs/core");
 const components = require("@togniz/editor-components");
-const { resolver, selectors } = require("@togniz/editor-components/resolver");
 const {
-  EditorComponentsProvider,
-} = require("@togniz/editor-components/editor");
+  ComponentRendererProvider,
+  RenderComponent,
+} = require("@togniz/editor-components/renderer");
 const h = React.createElement;
 
-function canvas() {
-  return {
-    ROOT: {
-      type: { resolvedName: "ContainerSelector" },
-      isCanvas: true,
-      props: { id: "canvas" },
-      displayName: "Container",
-      custom: { key: "container" },
-      hidden: false,
-      nodes: ["button", "input"],
-      linkedNodes: {},
-    },
-    button: {
-      type: { resolvedName: "ButtonSelector" },
-      isCanvas: false,
-      props: { content: "Saved button", paddingTop: 0 },
-      displayName: "Button",
-      custom: { key: "button", displayName: "button1" },
-      hidden: false,
-      parent: "ROOT",
-      nodes: [],
-      linkedNodes: {},
-    },
-    input: {
-      type: { resolvedName: "InputSelector" },
-      isCanvas: false,
-      props: { value: "Saved input" },
-      displayName: "Input",
-      custom: { key: "input", displayName: "input1" },
-      hidden: false,
-      parent: "ROOT",
-      nodes: [],
-      linkedNodes: {},
-    },
-  };
-}
-
-function renderCanvas({ adapter, update, data = canvas() } = {}) {
-  let editorQuery;
-  function Seed() {
-    const { actions, query } = useEditor();
-    // Initialize the real Craft store during SSR so Frame and its node providers
-    // render saved nodes without relying on browser effects.
-    actions.deserialize(data);
-    update?.(actions, query);
-    editorQuery = query;
-    return h(Frame);
-  }
-  const editor = h(Editor, { resolver }, h(Seed));
+test("plain components render without a Craft editor or selector provider", () => {
   const html = renderToStaticMarkup(
-    adapter
-      ? h(EditorComponentsProvider, { selector: adapter }, editor)
-      : editor,
-  );
-  return { html, saved: JSON.parse(editorQuery.serialize()) };
-}
-
-test("saved selector names deserialize and retain their props in a real Craft editor", () => {
-  const { html, saved } = renderCanvas();
-  assert.match(html, /Saved button/);
-  assert.match(html, /value="Saved input"/);
-  assert.equal(saved.button.type.resolvedName, "ButtonSelector");
-  assert.equal(saved.input.type.resolvedName, "InputSelector");
-  assert.deepEqual(saved.button.props, canvas().button.props);
-  assert.deepEqual(saved.button.custom, canvas().button.custom);
-  assert.equal(selectors.button, components.ButtonSelector);
-  assert.equal(resolver.PanelSelector, selectors.panel);
-  assert.equal(Object.keys(selectors).length, 27);
-});
-
-test("the host adapter receives updated component props without changing saved values", () => {
-  const calls = [];
-  function Adapter({ as: Component, props }) {
-    calls.push({ Component, props });
-    return h(Component, {
-      ...props,
-      ...(props.content ? { content: `Adapted ${props.content}` } : {}),
-    });
-  }
-  const { html, saved } = renderCanvas({
-    adapter: Adapter,
-    update: (actions) =>
-      actions.setProp("button", (props) => {
-        props.content = "Updated button";
-      }),
-  });
-  assert.match(html, /Adapted Updated button/);
-  assert.match(html, /value="Saved input"/);
-  assert.equal(saved.button.props.content, "Updated button");
-  assert.ok(
-    calls.some(
-      (call) =>
-        call.Component === components.Button &&
-        call.props.content === "Updated button",
+    h(
+      components.Container,
+      {},
+      h(components.Button, { content: "Plain button" }),
+      h(components.Checkbox, { label: "Plain checkbox" }),
     ),
   );
-  assert.ok(calls.some((call) => call.Component === components.Input));
+  assert.match(html, /Plain button/);
+  assert.match(html, /Plain checkbox/);
+  assert.equal(components.ButtonSelector, undefined);
+  assert.equal(components.CheckboxSelector, undefined);
 });
 
-test("library selectors support inserting, moving, and deleting canvas nodes", () => {
-  const { html, saved } = renderCanvas({
-    update: (actions, query) => {
-      const tree = query
-        .parseReactElement(
-          h(components.ButtonSelector, { content: "Added button" }),
-        )
-        .toNodeTree();
-      actions.addNodeTree(tree, "ROOT");
-      actions.move(tree.rootNodeId, "ROOT", 0);
-      actions.delete("button");
-    },
-  });
-  const first = saved[saved.ROOT.nodes[0]];
-  assert.equal(first.type.resolvedName, "ButtonSelector");
-  assert.equal(first.props.content, "Added button");
-  assert.equal(saved.button, undefined);
-  assert.match(html, /Added button/);
-  assert.doesNotMatch(html, /Saved button/);
+test("inputs support standalone initial values without leaking value callbacks to the DOM", () => {
+  const html = renderToStaticMarkup(
+    h(components.Input, {
+      defaultValue: "Standalone input",
+      onValueChange() {},
+    }),
+  );
+  assert.match(html, /value="Standalone input"/);
+  assert.doesNotMatch(html, /onValueChange/);
 });
 
-test("splitter panels retain linked canvas nodes through the library resolver", () => {
-  const data = canvas();
-  data.ROOT.nodes = ["splitter"];
-  delete data.button;
-  delete data.input;
-  data.splitter = {
-    type: { resolvedName: "SplitterSelector" },
-    isCanvas: false,
-    props: { panels: [{ defaultSize: "40%" }, { defaultSize: "60%" }] },
-    displayName: "Splitter",
-    custom: { key: "splitter" },
-    hidden: false,
-    parent: "ROOT",
-    nodes: [],
-    linkedNodes: {},
-  };
-  const { saved } = renderCanvas({ data });
-  assert.deepEqual(Object.keys(saved.splitter.linkedNodes), [
-    "panel-1",
-    "panel-2",
-  ]);
-  for (const id of Object.values(saved.splitter.linkedNodes)) {
-    assert.equal(saved[id].type.resolvedName, "PanelSelector");
-    assert.equal(saved[id].isCanvas, true);
+test("the interaction contract stays out of native DOM attributes for all components", () => {
+  for (const Component of Object.values(components)) {
+    const html = renderToStaticMarkup(h(Component, { onPropsChange() {} }));
+    assert.doesNotMatch(html, /onPropsChange/);
   }
 });
 
-test("ESM and CommonJS exports work and share the consumer's React and Craft installations", async () => {
+test("UI controls normalize native events while preserving the caller's handlers", () => {
+  const patches = [];
+  const nativeEvents = [];
+  const props = {
+    onPropsChange: (patch) => patches.push(patch),
+    onChange: (...args) => nativeEvents.push(args),
+  };
+  const checkbox = components.Checkbox.type.render(props, null);
+  const checkboxEvent = { target: { checked: true } };
+  checkbox.props.onChange(checkboxEvent);
+  const select = components.Select.type.render(props, null).props.children;
+  const option = { value: "one", label: "One" };
+  select.props.onChange(["one"], [option]);
+  const rate = components.Rate.type.render(props, null).props.children;
+  rate.props.onChange(3);
+  const collapse = components.Collapse.type.render(props, null);
+  collapse.props.onChange(["panel"]);
+  assert.deepEqual(patches, [
+    { checked: true },
+    { value: ["one"] },
+    { value: 3 },
+    { activeKey: ["panel"] },
+  ]);
+  assert.deepEqual(nativeEvents, [
+    [checkboxEvent],
+    [["one"], [option]],
+    [3],
+    [["panel"]],
+  ]);
+});
+
+test("menu selection is controlled by selectedKey and emits the same editable prop", () => {
+  const patches = [];
+  const tree = components.Menu.type.render(
+    {
+      selectedKey: "first",
+      onPropsChange: (patch) => patches.push(patch),
+    },
+    null,
+  ).props.children;
+  assert.deepEqual(tree.props.selectedKeys, ["first"]);
+  tree.props.onSelect({ key: "second", selectedKeys: ["second"] });
+  tree.props.onOpenChange(["group"]);
+  assert.deepEqual(patches, [
+    { selectedKey: "second" },
+    { openKeys: ["group"] },
+  ]);
+  const updated = components.Menu.type.render({ selectedKey: "second" }, null)
+    .props.children;
+  assert.deepEqual(updated.props.selectedKeys, ["second"]);
+});
+
+test("splitter resize emits panel sizes while preserving panel content and constraints", () => {
+  const panels = [
+    { min: 10, size: 40, children: "Left" },
+    { resizable: false, size: 60, children: "Right" },
+  ];
+  let patch;
+  let nativeSizes;
+  const tree = components.Splitter.type.render(
+    {
+      panels,
+      onResize: (sizes) => {
+        nativeSizes = sizes;
+      },
+      onPropsChange: (changes) => {
+        patch = changes;
+      },
+    },
+    null,
+  ).props.children;
+  tree.props.onResize([30, 70]);
+  assert.deepEqual(nativeSizes, [30, 70]);
+  assert.deepEqual(patch, {
+    panels: [
+      { min: 10, size: 30, children: "Left" },
+      { resizable: false, size: 70, children: "Right" },
+    ],
+  });
+  assert.equal(
+    panels[0].size,
+    40,
+    "UI events must not mutate the incoming props",
+  );
+});
+
+test("splitters render ordinary panels without requiring editor context", () => {
+  const html = renderToStaticMarkup(
+    h(components.Splitter, {
+      panels: [
+        { defaultSize: "40%", children: "Left content" },
+        { defaultSize: "60%", children: "Right content" },
+      ],
+    }),
+  );
+  assert.match(html, /Left content/);
+  assert.match(html, /Right content/);
+});
+
+test("the shared renderer receives internal element flags for nested components", () => {
+  const calls = [];
+  function Renderer({ as: Component, props }) {
+    calls.push(props);
+    return h(Component, { ...props, "data-host-panel": props.elementId });
+  }
+  const html = renderToStaticMarkup(
+    h(
+      ComponentRendererProvider,
+      { renderer: Renderer },
+      h(components.Splitter, {
+        panels: [
+          {
+            defaultSize: "40%",
+            min: 0,
+            backgroundColor: "red",
+            children: "Host panel",
+          },
+        ],
+      }),
+    ),
+  );
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].isElement, true);
+  assert.equal(calls[0].elementId, "panel-1");
+  assert.equal(calls[0].defaultSize, undefined);
+  assert.equal(calls[0].min, undefined);
+  assert.equal(calls[0].backgroundColor, "red");
+  assert.match(html, /data-host-panel="panel-1"/);
+  assert.match(html, /Host panel/);
+  assert.doesNotMatch(html, /isElement=|elementId=/);
+});
+
+test("the standalone renderer removes structural props before rendering plain UI", () => {
+  function Custom({ children, ...props }) {
+    return h("div", props, children);
+  }
+  const html = renderToStaticMarkup(
+    h(RenderComponent, {
+      as: Custom,
+      props: { isElement: true, elementId: "internal", children: "Plain UI" },
+    }),
+  );
+  assert.match(html, /Plain UI/);
+  assert.doesNotMatch(html, /isElement|elementId|internal/);
+});
+
+test("ESM and CommonJS exports share the consumer's React and UI dependencies", async () => {
   const esm = await import("@togniz/editor-components");
-  const esmEditor = await import("@togniz/editor-components/editor");
-  const esmResolver = await import("@togniz/editor-components/resolver");
   assert.match(
     renderToStaticMarkup(h(esm.Button, { content: "ESM button" })),
     /ESM button/,
   );
-  assert.equal(typeof esmEditor.EditorComponentsProvider, "function");
-  assert.equal(esmResolver.selectors.input, esm.InputSelector);
-
+  assert.deepEqual(Object.keys(esm).sort(), Object.keys(components).sort());
   const fromLibrary = createRequire(
     require.resolve("@togniz/editor-components"),
   );
-  for (const peer of ["react", "react-dom", "@craftjs/core", "@emotion/react"])
+  for (const peer of ["react", "react-dom", "@emotion/react", "antd"])
     assert.equal(fromLibrary.resolve(peer), require.resolve(peer), peer);
 });
