@@ -70,8 +70,8 @@ Header, Content, Footer, CustomIcon, Divider, Splitter, Panel, Text, Title, Link
 Paragraph, Card, Carousel, Form, FormItem, Image, Row, Col, Menu, and Rate. Their
 existing scalar props and legacy saved prop formats are preserved. Splitter
 renders ordinary panels outside an editor. Its panel implementation uses the
-shared renderer with internal `isElement: true` and stable `elementId` props.
-Hosts can interpret these flags without adding Craft to the UI package.
+shared renderer with a stable `elementId` for each panel. Hosts can interpret
+these IDs without adding Craft to the UI package.
 
 ## Two-way interaction
 
@@ -174,24 +174,20 @@ import { RenderComponent } from "@togniz/editor-components/renderer";
   as={Panel}
   props={{
     ...panelProps,
-    isElement: true,
     elementId: "panel-1",
   }}
 />;
 ```
 
-The common frontend factory supplies a renderer that maps the raw component to
-its registered selector. `isElement: true` creates a linked `<Element canvas>`;
-false or absent renders ordinary UI. The UI package's fallback also renders
-ordinary UI when no host renderer exists. `isElement` and `elementId` are consumed
-before rendering and are never forwarded to native DOM attributes.
+The common frontend factory creates a linked `<Element canvas>` when the
+component has a registered selector and an `elementId`. It otherwise renders
+ordinary UI, as does the UI package when no host renderer exists. The renderer
+keeps `elementId` and the legacy `isElement` prop out of native DOM attributes.
 
-These are component-defined structural props. Inspector model fields, property
-forms, and the editable JSON view hide them. Form and JSON writes reject new flag
-values and preserve existing internal values. Splitter defines its panel flags
-and stable IDs in its implementation; user-supplied panel values cannot override
-them. This preserves saved `panel-1`/`panel-2` linked nodes without special cases
-in the frontend registry.
+Inspector model fields, property forms, and the editable JSON view hide these
+internal props. Form and JSON writes preserve existing internal values. Splitter
+assigns stable IDs to its panels so saved `panel-1` and `panel-2` linked nodes
+keep their identity.
 
 The package no longer exports per-component `*Selector` wrappers or the `/editor`
 and `/resolver` entry points. No selector provider is needed. Existing saved Craft

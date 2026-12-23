@@ -1,22 +1,30 @@
 /** @jsxImportSource @emotion/react */
 "use client";
 import {
+  ConfigProvider,
   Form as FormAntd,
   type FormProps,
   type FormItemProps,
   Typography,
 } from "antd";
 import {
+  Children,
   CSSProperties,
   ComponentType,
+  Fragment,
   RefAttributes,
+  ReactElement,
   ReactNode,
+  cloneElement,
   forwardRef,
+  isValidElement,
   memo,
+  useContext,
   useEffect,
   useRef,
 } from "react";
 import isEqual from "lodash/isEqual.js";
+import { RenderComponent } from "../renderer.js";
 import { removeUndefinedValues } from "../utils/removeUndefinedValues.js";
 import {
   FlatStyleProps,
@@ -25,6 +33,7 @@ import {
   nativeProps,
   parseJsonValue,
 } from "../styles/flatProps.js";
+import { Container } from "./Container.js";
 
 export interface FlatLabelGrid {
   labelSpan?: number;
@@ -34,16 +43,16 @@ export interface FlatLabelGrid {
 }
 export interface FormPropsExtended
   extends Omit<
-      FormProps,
-      | "style"
-      | "children"
-      | "labelCol"
-      | "wrapperCol"
-      | "initialValues"
-      | keyof FlatStyleProps
-    >,
-    FlatStyleProps,
-    FlatLabelGrid {
+    FormProps,
+    | "style"
+    | "children"
+    | "labelCol"
+    | "wrapperCol"
+    | "initialValues"
+    | keyof FlatStyleProps
+  >,
+  FlatStyleProps,
+  FlatLabelGrid {
   children?: ReactNode;
   initialValuesJson?: string;
   /** Current form values; initialValuesJson remains the initial/default data. */
@@ -51,16 +60,16 @@ export interface FormPropsExtended
 }
 export interface FormItemPropsExtended
   extends Omit<
-      FormItemProps,
-      | "style"
-      | "label"
-      | "labelCol"
-      | "wrapperCol"
-      | "initialValue"
-      | keyof FlatStyleProps
-    >,
-    FlatStyleProps,
-    FlatLabelGrid {
+    FormItemProps,
+    | "style"
+    | "label"
+    | "labelCol"
+    | "wrapperCol"
+    | "initialValue"
+    | keyof FlatStyleProps
+  >,
+  FlatStyleProps,
+  FlatLabelGrid {
   labelText?: string;
   labelColor?: string;
   labelFontSize?: number;
@@ -80,22 +89,22 @@ function labelGrid(props: FlatLabelGrid) {
     labelCol:
       props.labelSpan !== undefined || props.labelOffset !== undefined
         ? {
-            ...legacy.labelCol,
-            ...removeUndefinedValues({
-              span: props.labelSpan,
-              offset: props.labelOffset,
-            }),
-          }
+          ...legacy.labelCol,
+          ...removeUndefinedValues({
+            span: props.labelSpan,
+            offset: props.labelOffset,
+          }),
+        }
         : legacy.labelCol,
     wrapperCol:
       props.wrapperSpan !== undefined || props.wrapperOffset !== undefined
         ? {
-            ...legacy.wrapperCol,
-            ...removeUndefinedValues({
-              span: props.wrapperSpan,
-              offset: props.wrapperOffset,
-            }),
-          }
+          ...legacy.wrapperCol,
+          ...removeUndefinedValues({
+            span: props.wrapperSpan,
+            offset: props.wrapperOffset,
+          }),
+        }
         : legacy.wrapperCol,
   };
 }
@@ -160,8 +169,61 @@ export const Form = memo(
 const FormItemWithRef = FormAntd.Item as ComponentType<
   FormItemProps & RefAttributes<HTMLDivElement>
 >;
-export const FormItem = memo(
+const fillParent = {
+  width: "100%",
+  height: "100%",
+  boxSizing: "border-box",
+} as const;
+
+export const FORM_ITEM_CONTENT_ID = "form-item-content";
+
+const formItemContent = {
+  as: Container,
+  elementId: FORM_ITEM_CONTENT_ID,
+  props: { style: fillParent },
+};
+
+function FormItemContent({
+  children,
+  field,
+  ...controlProps
+}: {
+  children?: ReactNode;
+  field?: ReactElement<Record<string, unknown>>;
+} & Record<string, unknown>) {
+  return (
+    <RenderComponent
+      as={formItemContent.as}
+      props={{
+        ...formItemContent.props,
+        children: field ? cloneElement(field, controlProps) : children,
+        elementId: formItemContent.elementId,
+      }}
+    />
+  );
+}
+
+function fieldChildren(children: ReactNode): ReactNode[] {
+  return Children.toArray(children).flatMap((child) =>
+    isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment
+      ? fieldChildren(child.props.children)
+      : [child],
+  );
+}
+
+const FormItemComponent = memo(
   forwardRef<HTMLDivElement, FormItemPropsExtended>((props, ref) => {
+    const { getPrefixCls } = useContext(ConfigProvider.ConfigContext);
+    const prefixCls = getPrefixCls("form", props.prefixCls);
+    const rowLayout = {
+      [`& > .${prefixCls}-item-row`]: {
+        ...fillParent,
+        [`& > .${prefixCls}-item-control > .${prefixCls}-item-control-input`]: {
+          ...fillParent,
+          [`& > .${prefixCls}-item-control-input-content`]: fillParent,
+        },
+      },
+    };
     const legacy = legacyProps<{
       label?: { content?: string; style?: CSSProperties };
       initialValue?: unknown;
@@ -193,19 +255,39 @@ export const FormItem = memo(
         </Typography.Text>
       ) : undefined,
     };
-    if (props.name !== undefined && props.name !== null && props.name !== "") {
-      return (
-        <div ref={ref} css={componentCss(props)}>
-          <FormItemWithRef {...itemProps}>
-            {props.children as ReactNode}
-          </FormItemWithRef>
-        </div>
+    const { children, name } = props;
+    const hasName = name != null;
+    const wrap = hasName && name !== "";
+    const controls =
+      hasName && typeof children !== "function" ? fieldChildren(children) : [];
+    const [control] = controls;
+    const field =
+      controls.length === 1 && isValidElement<Record<string, unknown>>(control)
+        ? control
+        : undefined;
+    const content: FormItemProps["children"] =
+      typeof children === "function" ? (
+        (form) => <FormItemContent>{children(form)}</FormItemContent>
+      ) : (
+        <FormItemContent {...field?.props} field={field}>
+          {children}
+        </FormItemContent>
       );
-    }
-    return (
-      <FormItemWithRef {...itemProps} ref={ref} css={componentCss(props)}>
-        {props.children as ReactNode}
+    const styles = componentCss(props);
+    const item = (
+      <FormItemWithRef
+        {...itemProps}
+        ref={wrap ? undefined : ref}
+        css={wrap ? rowLayout : [styles, rowLayout]}
+        style={wrap ? { ...fillParent, marginBottom: 0 } : undefined}
+      >
+        {content}
       </FormItemWithRef>
     );
+    return wrap ? <div ref={ref} css={styles}>{item}</div> : item;
   }),
 );
+
+export const FormItem = Object.assign(FormItemComponent, {
+  linkedContent: formItemContent,
+});

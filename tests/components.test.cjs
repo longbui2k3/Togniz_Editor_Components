@@ -335,7 +335,7 @@ const panel = splitter.props.children.props.children[0];
 assert.equal(panel.props.defaultSize, "40%");
 assert.equal(panel.props.resizable, false);
 assert.equal(panel.props.children.props.as, all.Panel);
-assert.equal(panel.props.children.props.props.isElement, true);
+assert.equal(panel.props.children.props.props.isElement, undefined);
 assert.equal(panel.props.children.props.props.elementId, "panel-1");
 assert.equal(panel.props.children.props.props.backgroundColor, "red");
 assert.equal(panel.props.children.props.props.defaultSize, undefined);

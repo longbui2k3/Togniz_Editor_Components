@@ -9,7 +9,6 @@ import {
 
 /** Structural props belong to component implementations, not editable models. */
 export interface ComponentElementProps {
-  isElement?: boolean;
   elementId?: string;
 }
 
@@ -41,7 +40,8 @@ export function RenderComponent({
   props,
 }: ComponentRenderProps) {
   const Renderer = useContext(RendererContext);
-  if (Renderer) return <Renderer as={Component} props={props} />;
-  const { isElement: _isElement, elementId: _elementId, ...viewProps } = props;
+  const { isElement: _isElement, ...componentProps } = props;
+  if (Renderer) return <Renderer as={Component} props={componentProps} />;
+  const { elementId: _elementId, ...viewProps } = componentProps;
   return <Component {...viewProps} />;
 }

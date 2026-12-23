@@ -83,7 +83,6 @@ export const Splitter = memo(
                 as={Panel}
                 props={{
                   ...panelProps,
-                  isElement: true,
                   elementId: `panel-${index + 1}`,
                 }}
               />

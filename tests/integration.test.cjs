@@ -142,7 +142,7 @@ test("splitters render ordinary panels without requiring editor context", () => 
   assert.match(html, /Right content/);
 });
 
-test("the shared renderer receives internal element flags for nested components", () => {
+test("the shared renderer receives the linked element ID for nested components", () => {
   const calls = [];
   function Renderer({ as: Component, props }) {
     calls.push(props);
@@ -157,6 +157,7 @@ test("the shared renderer receives internal element flags for nested components"
           {
             defaultSize: "40%",
             min: 0,
+            isElement: false,
             backgroundColor: "red",
             children: "Host panel",
           },
@@ -165,7 +166,7 @@ test("the shared renderer receives internal element flags for nested components"
     ),
   );
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].isElement, true);
+  assert.equal(calls[0].isElement, undefined);
   assert.equal(calls[0].elementId, "panel-1");
   assert.equal(calls[0].defaultSize, undefined);
   assert.equal(calls[0].min, undefined);
