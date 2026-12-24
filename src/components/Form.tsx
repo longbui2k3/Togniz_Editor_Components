@@ -175,7 +175,7 @@ const fillParent = {
   boxSizing: "border-box",
 } as const;
 
-export const FORM_ITEM_CONTENT_ID = "form-item-content";
+const FORM_ITEM_CONTENT_ID = "form-item-content";
 
 const formItemContent = {
   as: Container,
