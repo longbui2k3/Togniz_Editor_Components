@@ -3,7 +3,8 @@ const { createRequire } = require("node:module");
 const { test } = require("node:test");
 const React = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
-const components = require("@togniz/editor-components");
+const packageExports = require("@togniz/editor-components");
+const { componentFolders, ...components } = packageExports;
 const {
   ComponentRendererProvider,
   RenderComponent,
@@ -196,7 +197,11 @@ test("ESM and CommonJS exports share the consumer's React and UI dependencies", 
     renderToStaticMarkup(h(esm.Button, { content: "ESM button" })),
     /ESM button/,
   );
-  assert.deepEqual(Object.keys(esm).sort(), Object.keys(components).sort());
+  assert.deepEqual(Object.keys(esm).sort(), Object.keys(packageExports).sort());
+  assert.equal(esm.componentFolders.antd.Button, esm.Button);
+  assert.equal(esm.componentFolders.base.Container, esm.Container);
+  assert.equal(componentFolders.antd.Button, components.Button);
+  assert.equal(componentFolders.base.Container, components.Container);
   const fromLibrary = createRequire(
     require.resolve("@togniz/editor-components"),
   );

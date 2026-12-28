@@ -2,13 +2,13 @@
 "use client";
 import { IconBaseProps } from "@ant-design/icons/lib/components/Icon";
 import { forwardRef, memo } from "react";
-import { getIconsMap } from "../icons/getIconsMap.js";
+import { getIconsMap } from "../../icons/getIconsMap.js";
 import {
   FlatStyleProps,
   componentCss,
   nativeProps,
   legacyProps,
-} from "../styles/flatProps.js";
+} from "../../styles/flatProps.js";
 
 export interface IconSelectorProps
   extends Omit<IconBaseProps, "style" | keyof FlatStyleProps>,

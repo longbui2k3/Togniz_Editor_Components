@@ -2,14 +2,14 @@
 "use client";
 import { ConfigProvider, Select as SelectAntd, type SelectProps } from "antd";
 import { CSSProperties, forwardRef, memo } from "react";
-import { removeUndefinedValues } from "../utils/removeUndefinedValues.js";
+import { removeUndefinedValues } from "../../utils/removeUndefinedValues.js";
 import {
   FlatStyleProps,
   componentCss,
   flatStyles,
   legacyProps,
   nativeProps,
-} from "../styles/flatProps.js";
+} from "../../styles/flatProps.js";
 
 export interface FlatOption {
   label: string;

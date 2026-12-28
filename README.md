@@ -56,6 +56,13 @@ standalone frontend checkout; keep package.json and lockfiles synchronized.
 
 ## Rendering components
 
+The Ant Design components and icon live in `src/components/antd`. Native
+building blocks such as `Container` live in `src/components/base`. Import
+`componentFolders` to access the groups by name, such as
+`componentFolders.antd.Button`. Each folder can export a component with the
+same name as a component in another folder. The package root also provides
+the original flat exports for existing imports.
+
 ```tsx
 import { Button, Card, Text } from "@togniz/editor-components";
 
@@ -141,8 +148,9 @@ Craft integration is owned by the frontend:
 
 - `src/components/editor-components/common/createSelectors.tsx` implements the
   common wrapper formula and preserves names such as `ButtonSelector`.
-- `src/components/editor-components/createEditorComponents.tsx` maps component
-  keys to UI implementations. It contains no component-specific canvas adapters.
+- `src/components/editor-components/createEditorComponents.tsx` registers
+  implementations from `componentFolders`. The frontend matches a component
+  record's folder ID to the library folder name, such as `antd` or `base`.
 - `src/components/editor-components/resolver.ts` creates one shared selector and
   resolver registry for the editor, app view, toolbox, and screenshot roots.
 - `common/createInteractionAdapter.tsx` connects every component's prop patches
@@ -193,9 +201,11 @@ The package no longer exports per-component `*Selector` wrappers or the `/editor
 and `/resolver` entry points. No selector provider is needed. Existing saved Craft
 component names remain supported by the frontend resolver.
 
-To add a component, export its React implementation and add it to the frontend
-registry. The common factory generates the selector; a matching component-library
-record supplies its editable model, layout, and defaults.
+To add a component, export it from the implementation folder's `index.ts`.
+Create a matching record in the frontend library under the corresponding folder.
+The common factory generates a selector such as `antd/ButtonSelector` from the
+folder and component key. The record supplies its editable model, layout, and
+defaults.
 
 `@togniz/editor-components/styles` also exports the flat style prop type and helpers.
 `@togniz/editor-components/icons` exports the shared icon map for inspector controls.

@@ -6,7 +6,7 @@ import {
   FlatStyleProps,
   componentCss,
   nativeProps,
-} from "../styles/flatProps.js";
+} from "../../styles/flatProps.js";
 
 export interface CarouselPropsExtended
   extends Omit<CarouselProps, "style" | keyof FlatStyleProps>,

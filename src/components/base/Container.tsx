@@ -5,7 +5,7 @@ import {
   FlatStyleProps,
   componentCss,
   nativeProps,
-} from "../styles/flatProps.js";
+} from "../../styles/flatProps.js";
 import { HTMLAttributes } from "react";
 
 export interface ContainerProps

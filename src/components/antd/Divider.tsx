@@ -5,7 +5,7 @@ import {
   FlatStyleProps,
   componentCss,
   nativeProps,
-} from "../styles/flatProps.js";
+} from "../../styles/flatProps.js";
 import { Divider as DividerAntd, type DividerProps } from "antd";
 import { ComponentType, RefAttributes } from "react";
 

@@ -5,7 +5,7 @@ import {
   FlatStyleProps,
   componentCss,
   nativeProps,
-} from "../styles/flatProps.js";
+} from "../../styles/flatProps.js";
 import { Layout as LayoutAntd } from "antd";
 import { BasicProps } from "antd/es/layout/layout";
 

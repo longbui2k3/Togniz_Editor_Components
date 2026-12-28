@@ -3,12 +3,12 @@
 import { Splitter as SplitterAntd, SplitterProps } from "antd";
 import { PanelProps } from "antd/es/splitter/interface";
 import { HTMLAttributes, forwardRef, memo } from "react";
-import { RenderComponent, type ComponentElementProps } from "../renderer.js";
+import { RenderComponent, type ComponentElementProps } from "../../renderer.js";
 import {
   FlatStyleProps,
   componentCss,
   nativeProps,
-} from "../styles/flatProps.js";
+} from "../../styles/flatProps.js";
 
 export interface PanelPropsExtended
   extends Omit<PanelProps, "style" | "collapsible" | keyof FlatStyleProps>,

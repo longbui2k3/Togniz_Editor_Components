@@ -2,14 +2,14 @@
 "use client";
 import { Input as InputAntd, type InputProps } from "antd";
 import { forwardRef, memo } from "react";
-import { useInteractiveProp } from "../interaction.js";
+import { useInteractiveProp } from "../../interaction.js";
 import {
   FlatStyleProps,
   FlatIcon,
   componentCss,
   nativeProps,
   legacyProps,
-} from "../styles/flatProps.js";
+} from "../../styles/flatProps.js";
 
 export interface InputPropsExtended
   extends Omit<

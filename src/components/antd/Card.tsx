@@ -2,13 +2,13 @@
 "use client";
 import { Card as CardAntd, CardProps, ConfigProvider, Typography } from "antd";
 import { CSSProperties, forwardRef, memo } from "react";
-import { removeUndefinedValues } from "../utils/removeUndefinedValues.js";
+import { removeUndefinedValues } from "../../utils/removeUndefinedValues.js";
 import {
   FlatStyleProps,
   componentCss,
   legacyProps,
   nativeProps,
-} from "../styles/flatProps.js";
+} from "../../styles/flatProps.js";
 
 export interface CardPropsExtended
   extends Omit<CardProps, "style" | "title" | "cover" | keyof FlatStyleProps>,

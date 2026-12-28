@@ -2,14 +2,14 @@
 "use client";
 import { Collapse as CollapseAntd, CollapseProps } from "antd";
 import { forwardRef, memo } from "react";
-import { removeUndefinedValues } from "../utils/removeUndefinedValues.js";
+import { removeUndefinedValues } from "../../utils/removeUndefinedValues.js";
 import {
   FlatStyleProps,
   componentCss,
   flatStyles,
   legacyProps,
   nativeProps,
-} from "../styles/flatProps.js";
+} from "../../styles/flatProps.js";
 
 export interface CollapseItem extends FlatStyleProps {
   key: string | number;

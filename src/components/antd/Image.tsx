@@ -5,7 +5,7 @@ import {
   FlatStyleProps,
   componentCss,
   nativeProps,
-} from "../styles/flatProps.js";
+} from "../../styles/flatProps.js";
 import { Image as ImageAntd, ImageProps } from "antd";
 import { ComponentType, RefAttributes } from "react";
 

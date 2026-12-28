@@ -3,7 +3,7 @@
 import { ConfigProvider, Menu as MenuAntd, type MenuProps } from "antd";
 import { CSSProperties, forwardRef, memo } from "react";
 import { ItemType } from "antd/es/menu/interface";
-import { removeUndefinedValues } from "../utils/removeUndefinedValues.js";
+import { removeUndefinedValues } from "../../utils/removeUndefinedValues.js";
 import {
   FlatStyleProps,
   FlatIcon,
@@ -11,7 +11,7 @@ import {
   flatStyles,
   legacyProps,
   nativeProps,
-} from "../styles/flatProps.js";
+} from "../../styles/flatProps.js";
 
 export interface FlatMenuItem extends FlatStyleProps {
   type?: "group" | "divider";

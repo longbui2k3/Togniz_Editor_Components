@@ -5,9 +5,9 @@ import {
   FlatStyleProps,
   componentCss,
   nativeProps,
-} from "../styles/flatProps.js";
+} from "../../styles/flatProps.js";
 import { Row as RowAntd, Col as ColAntd, RowProps, ColProps } from "antd";
-import { legacyProps } from "../styles/flatProps.js";
+import { legacyProps } from "../../styles/flatProps.js";
 
 export interface RowPropsExtended
   extends Omit<RowProps, "style" | "gutter" | keyof FlatStyleProps>,

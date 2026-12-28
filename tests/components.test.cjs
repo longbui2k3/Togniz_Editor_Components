@@ -1,38 +1,12 @@
-const fs = require("node:fs");
-const path = require("node:path");
-const Module = require("node:module");
 const assert = require("node:assert/strict");
+const React = require("react");
+const { renderToStaticMarkup } = require("react-dom/server");
 // Render the real React/Ant Design components without editor adapters.
-const root = path.resolve(__dirname, "..");
-const requireFromProject = Module.createRequire(
-  path.join(root, "package.json"),
-);
-const React = requireFromProject("react");
-const { renderToStaticMarkup } = requireFromProject("react-dom/server");
-const cache = new Map();
+const all = require("@togniz/editor-components");
 const warnings = [];
 const originalError = console.error;
 console.error = (...args) => warnings.push(args.map(String).join(" "));
 
-function load(file) {
-  const filename = path.resolve(root, file);
-  if (cache.has(filename)) return cache.get(filename).exports;
-  const mod = new Module(filename, module);
-  mod.filename = filename;
-  mod.paths = Module._nodeModulePaths(root);
-  cache.set(filename, mod);
-  mod.require = (id) => {
-    if (id.startsWith(".")) {
-      const candidate = path.resolve(path.dirname(filename), id);
-      if (fs.existsSync(candidate)) return load(candidate);
-    }
-    return requireFromProject(id);
-  };
-  mod._compile(fs.readFileSync(filename, "utf8"), filename);
-  return mod.exports;
-}
-const dir = "dist-cjs/components/";
-const component = (file, name) => load(dir + file + ".js")[name];
 const render = (Component, props = {}) =>
   renderToStaticMarkup(React.createElement(Component, props));
 const includes = (html, ...pieces) =>
@@ -43,36 +17,36 @@ const includes = (html, ...pieces) =>
     ),
   );
 const h = React.createElement;
-const all = {
-  Button: component("Button", "Button"),
-  Card: component("Card", "Card"),
-  Carousel: component("Carousel", "Carousel"),
-  Checkbox: component("Checkbox", "Checkbox"),
-  Collapse: component("Collapse", "Collapse"),
-  Container: component("Container", "Container"),
-  Divider: component("Divider", "Divider"),
-  Form: component("Form", "Form"),
-  FormItem: component("Form", "FormItem"),
-  Row: component("Grid", "Row"),
-  Col: component("Grid", "Col"),
-  CustomIcon: component("Icon", "CustomIcon"),
-  Image: component("Image", "Image"),
-  Input: component("Input", "Input"),
-  Layout: component("Layout", "Layout"),
-  Header: component("Layout", "Header"),
-  Content: component("Layout", "Content"),
-  Footer: component("Layout", "Footer"),
-  Menu: component("Menu", "Menu"),
-  Rate: component("Rate", "Rate"),
-  Select: component("Select", "Select"),
-  Splitter: component("Splitter", "Splitter"),
-  Panel: component("Splitter", "Panel"),
-  Text: component("Typography", "Text"),
-  Title: component("Typography", "Title"),
-  Link: component("Typography", "Link"),
-  Paragraph: component("Typography", "Paragraph"),
-};
-for (const [name, Component] of Object.entries(all)) {
+const componentNames = [
+  "Button",
+  "Card",
+  "Carousel",
+  "Checkbox",
+  "Collapse",
+  "Container",
+  "Divider",
+  "Form",
+  "FormItem",
+  "Row",
+  "Col",
+  "CustomIcon",
+  "Image",
+  "Input",
+  "Layout",
+  "Header",
+  "Content",
+  "Footer",
+  "Menu",
+  "Rate",
+  "Select",
+  "Splitter",
+  "Panel",
+  "Text",
+  "Title",
+  "Link",
+  "Paragraph",
+];
+for (const name of componentNames) {
   const props = {
     paddingTop: 0,
     textColor: "#123456",
@@ -91,7 +65,7 @@ for (const [name, Component] of Object.entries(all)) {
       { defaultSize: "50%", backgroundColor: "#abcdef" },
       { defaultSize: "50%" },
     ];
-  const html = render(Component, props);
+  const html = render(all[name], props);
   includes(html, "color:#123456", "padding-top:0");
   assert.ok(
     !/\s(?:textColor|paddingTop|widthGrid|heightMode|gridMode|responsiveBehavior)=/i.test(

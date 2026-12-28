@@ -24,16 +24,16 @@ import {
   useRef,
 } from "react";
 import isEqual from "lodash/isEqual.js";
-import { RenderComponent } from "../renderer.js";
-import { removeUndefinedValues } from "../utils/removeUndefinedValues.js";
+import { RenderComponent } from "../../renderer.js";
+import { removeUndefinedValues } from "../../utils/removeUndefinedValues.js";
 import {
   FlatStyleProps,
   componentCss,
   legacyProps,
   nativeProps,
   parseJsonValue,
-} from "../styles/flatProps.js";
-import { Container } from "./Container.js";
+} from "../../styles/flatProps.js";
+import { Container } from "../base/Container.js";
 
 export interface FlatLabelGrid {
   labelSpan?: number;

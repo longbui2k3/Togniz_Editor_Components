@@ -5,7 +5,7 @@ import {
   FlatStyleProps,
   componentCss,
   nativeProps,
-} from "../styles/flatProps.js";
+} from "../../styles/flatProps.js";
 import { Typography as TypographyAntd } from "antd";
 import { TextProps } from "antd/es/typography/Text";
 import { TitleProps } from "antd/es/typography/Title";

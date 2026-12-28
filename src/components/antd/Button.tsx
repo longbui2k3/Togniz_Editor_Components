@@ -3,13 +3,13 @@
 import { Button as ButtonAntd, type ButtonProps } from "antd";
 import { CSSObject } from "@emotion/react";
 import { forwardRef, memo } from "react";
-import { removeUndefinedValues } from "../utils/removeUndefinedValues.js";
+import { removeUndefinedValues } from "../../utils/removeUndefinedValues.js";
 import {
   FlatStyleProps,
   FlatIcon,
   componentCss,
   nativeProps,
-} from "../styles/flatProps.js";
+} from "../../styles/flatProps.js";
 
 export interface ButtonPropsExtended
   extends Omit<
